@@ -1,0 +1,9 @@
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+.DS_Store
+*.Backup.tmp
+build.log
+archive/
