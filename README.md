@@ -5,6 +5,13 @@
 <h1 align="center">BleScout</h1>
 <p align="center"><b>Find the unnamed.</b></p>
 
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&amp;logoColor=white" alt="Android 8.0+">
+  <img src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&amp;logoColor=white" alt=".NET 10">
+  <img src="https://img.shields.io/github/last-commit/smokeluce/BleScout" alt="Last commit">
+</p>
+
 BleScout is an Android app that scans for nearby Bluetooth Low Energy devices, groups them by type even when their addresses rotate, and gives you a rough read on how close each one is. Plenty of trackers and accessories broadcast without a name, so those are what it's built to surface.
 
 Everything stays on your phone. There's no account, no network access, and no telemetry.
