@@ -9,6 +9,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&amp;logoColor=white" alt="Android 8.0+">
   <img src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&amp;logoColor=white" alt=".NET 10">
+  <a href="https://github.com/smokeluce/BleScout/releases/latest"><img src="https://img.shields.io/github/v/release/smokeluce/BleScout" alt="Latest release"></a>
   <img src="https://img.shields.io/github/last-commit/smokeluce/BleScout" alt="Last commit">
 </p>
 
@@ -19,6 +20,10 @@ Everything stays on your phone. There's no account, no network access, and no te
 <p align="center">
   <img src="docs/screenshot-1.png" width="280" alt="BleScout screenshot">
 </p>
+
+## Download
+
+Grab the latest APK from the [Releases page](https://github.com/smokeluce/BleScout/releases/latest) and open it on your phone. Android will ask you to allow installs from your browser or file manager, since it is not from the Play Store. Needs Android 8.0 or newer.
 
 ## What it does
 
