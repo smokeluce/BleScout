@@ -1,0 +1,7 @@
+<Project>
+  <ItemGroup>
+    <!-- CVE-2025-6965 in bundled SQLite (<3.50.2). No patched SQLitePCLRaw yet; app only runs fixed local SQL.
+         Remove this when a fixed package ships. -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-2m69-gcr7-jv3q" />
+  </ItemGroup>
+</Project>
