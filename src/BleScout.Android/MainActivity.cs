@@ -26,6 +26,7 @@ public class MainActivity : Activity
     private ListView? _list;
     private DeviceAdapter? _adapter;
     private Switch? _unnamed;
+    private Switch? _group;
     private TextView? _status;
     private Button? _toggle;
     private readonly Dictionary<SortBy, Button> _chips = new();
@@ -49,6 +50,8 @@ public class MainActivity : Activity
         guide.Click += (_, _) => ShowGuide();
         _unnamed = new Switch(this) { Text = "Unnamed only", Checked = true };
         _unnamed.SetTextColor(Fg);
+        _group = new Switch(this) { Text = "Group", Checked = true };
+        _group.SetTextColor(Fg);
         bar.AddView(_toggle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
         bar.AddView(export, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
         bar.AddView(guide, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
@@ -71,6 +74,7 @@ public class MainActivity : Activity
         var statusRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         statusRow.SetGravity(GravityFlags.CenterVertical);
         statusRow.AddView(_status, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+        statusRow.AddView(_group);
         statusRow.AddView(_unnamed);
 
         _list = new ListView(this);
@@ -82,7 +86,7 @@ public class MainActivity : Activity
         {
             if (e.Position < 0 || e.Position >= _adapter!.Items.Count) return;
             var i = new Intent(this, typeof(TrackActivity));
-            i.PutExtra("addr", _adapter.Items[e.Position].Address);
+            i.PutExtra("addr", _adapter.Items[e.Position].Representative.Address);
             StartActivity(i);
         };
 
@@ -146,17 +150,22 @@ public class MainActivity : Activity
     {
         if (_tracker is null || _adapter is null) return;
         var rows = _tracker.Snapshot(_unnamed!.Checked);
+        var groups = _group!.Checked
+            ? Grouping.ByFingerprint(rows)
+            : rows.Select(d => new DeviceGroup { TypeFingerprint = d.TypeFingerprint, Representative = d, Members = new[] { d } }).ToList();
 
-        Func<DeviceRecord, object> key = _sort switch
+        Func<DeviceGroup, object> key = _sort switch
         {
-            SortBy.Seen => d => d.SeenCount,
-            SortBy.Recent => d => d.LastSeen,
-            SortBy.Name => d => d.Name ?? "",
-            _ => d => d.SmoothedRssi,
+            SortBy.Seen => g => g.TotalSeen,
+            SortBy.Recent => g => g.LastSeen,
+            SortBy.Name => g => g.Name ?? "",
+            _ => g => g.Representative.SmoothedRssi,
         };
-        _adapter.Items = (_desc ? rows.OrderByDescending(key) : rows.OrderBy(key)).ToList();
+        _adapter.Items = (_desc ? groups.OrderByDescending(key) : groups.OrderBy(key)).ToList();
         _adapter.NotifyDataSetChanged();
-        _status!.Text = $"{rows.Count} devices shown";
+        _status!.Text = _group.Checked
+            ? $"{groups.Count} groups · {rows.Count} addresses"
+            : $"{rows.Count} devices shown";
     }
 
     private void EnsurePermsThenStart()
@@ -188,14 +197,14 @@ internal static class Shared
     public static DeviceTracker? Tracker { get; set; }
 }
 
-internal sealed class DeviceAdapter : BaseAdapter<DeviceRecord>
+internal sealed class DeviceAdapter : BaseAdapter<DeviceGroup>
 {
     private readonly Context _ctx;
-    public List<DeviceRecord> Items { get; set; } = new();
+    public List<DeviceGroup> Items { get; set; } = new();
 
     public DeviceAdapter(Context ctx) { _ctx = ctx; }
 
-    public override DeviceRecord this[int position] => Items[position];
+    public override DeviceGroup this[int position] => Items[position];
     public override int Count => Items.Count;
     public override long GetItemId(int position) => position;
 
@@ -239,8 +248,9 @@ internal sealed class DeviceRow : LinearLayout
         AddView(right, new LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
     }
 
-    public void Bind(DeviceRecord d)
+    public void Bind(DeviceGroup g)
     {
+        var d = g.Representative;
         int level = d.SmoothedRssi > -55 ? 4 : d.SmoothedRssi > -67 ? 3 : d.SmoothedRssi > -78 ? 2 : d.SmoothedRssi > -88 ? 1 : 0;
         _bars.Text = level == 0 ? "·" : "▂▄▆█".Substring(0, level);
         _bars.SetTextColor(Color.ParseColor(level >= 3 ? "#66BB6A" : level == 2 ? "#FFCA28" : "#EF5350"));
@@ -249,8 +259,9 @@ internal sealed class DeviceRow : LinearLayout
         _addr.Text = $"{d.Address}  ·  {Ranging.Bucket(d.DistanceMeters)}";
 
         var age = (int)(DateTime.UtcNow - d.LastSeen).TotalSeconds;
+        var groupNote = g.AddressCount > 1 ? $"  ·  {g.AddressCount} addresses" : "";
         _detail.Text =
-            $"{(string.IsNullOrEmpty(d.Name) ? "<no name>" : d.Name)}  co={(d.CompanyId?.ToString("X4") ?? "-")}  fp={d.TypeFingerprint}\n" +
-            $"{d.SmoothedRssi} dBm (max {d.MaxRssi})  {d.Hint}  x{d.SeenCount}  {age}s ago";
+            $"{(string.IsNullOrEmpty(g.Name) ? "<no name>" : g.Name)}  co={(d.CompanyId?.ToString("X4") ?? "-")}  fp={d.TypeFingerprint}{groupNote}\n" +
+            $"{d.SmoothedRssi} dBm (max {d.MaxRssi})  {d.Hint}  x{g.TotalSeen}  {age}s ago";
     }
 }
